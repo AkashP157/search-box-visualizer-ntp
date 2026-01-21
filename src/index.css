@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  color-scheme: dark; /* Force dark mode base */
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  /* Dark floral background will go here later */
+  background-color: #1e293b; 
+}
