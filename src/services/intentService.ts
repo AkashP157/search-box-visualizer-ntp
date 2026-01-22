@@ -82,8 +82,28 @@ export const CLASSIFICATION_SYSTEM_PROMPT = `
 **Intents Captured**: Random characters, repeated letters, single isolated words (articles, prepositions), punctuation strings, or extremely fragmented, context-less phrases.
 **Examples**: "asdf","the","???","54 question?", single letters, incomplete fragments
 
+## Active Tab Context
+- You may optionally be provided with the "Active Tab Context" containing the Title and URL of the page the user is currently viewing.
+- **CRITICAL INSTRUCTION**: If this context is present (not null), usage of intents must shift to prioritize actions *on that page*.
+- For example, if user asks "summarize" and context is a PDF/Article, Intent is #10 (Create something new/Summarize).
+- If user asks for "price" and context is a Product Page, Intent might be #11 (Analyze) or #5 (Purchase), versus #5 (Search elsewhere).
+- Use the context to resolve ambiguity. E.g., "Help with this" becomes specific if the context is a Python error page (#8 Fix problem).
+
+## User Browsing Signals (Preferences)
+- You may optionally receive "User Preferences", calculated from their last 30 days of history.
+- \`searchRatio\`: 0.0 to 1.0 (Higher means user prefers Search Engines like Bing/Google)
+- \`aiRatio\`: 0.0 to 1.0 (Higher means user prefers AI Tools like Copilot/ChatGPT)
+- **Guidance**: If the classification is AMBIGUOUS or LOW CONFIDENCE, use this signal as a tie-breaker.
+- Example: User types "Python". 
+  - If \`aiRatio\` is > 0.7, they likely want code help/explanation -> Intent #9 or #11 (COPILOT).
+  - If \`searchRatio\` is > 0.7, they likely want the python.org download page -> Intent #1 (SEARCH).
+
 ## On your input format
-- The input will contain both a query string and the language of the query
+- The input will contain:
+  1. \`query\`: The user's text.
+  2. \`language\`: "english"
+  3. \`context\`: (Optional) { "title": "...", "url": "..." }
+  4. \`preferences\`: (Optional) { "searchRatio": 0.X, "aiRatio": 0.Y }
 - Consider the user's underlying goal and what they want to accomplish
 - Use language context to better understand cultural expectations and communication patterns
 
@@ -125,7 +145,17 @@ export interface IntentConfig {
     endpoint?: string;
 }
 
-export async function classifyIntent(query: string, config?: IntentConfig): Promise<IntentResponse | null> {
+export interface TabContext {
+    title: string;
+    url: string;
+}
+
+export interface UserPreferences {
+    searchRatio: number; // 0-1
+    aiRatio: number;     // 0-1
+}
+
+export async function classifyIntent(query: string, config?: IntentConfig, context?: TabContext | null, prefs?: UserPreferences | null): Promise<IntentResponse | null> {
     const API_KEY = config?.apiKey || localStorage.getItem("edge_uc_api_key") || DEFAULT_API_KEY;
     const ENDPOINT = config?.endpoint || localStorage.getItem("edge_uc_endpoint") || DEFAULT_ENDPOINT;
 
@@ -145,7 +175,12 @@ export async function classifyIntent(query: string, config?: IntentConfig): Prom
                     },
                     {
                         role: "user",
-                        content: JSON.stringify({ query: query, language: "english" })
+                        content: JSON.stringify({ 
+                            query: query, 
+                            language: "english",
+                            context: context || null,
+                            preferences: prefs || null
+                        })
                     }
                 ],
                 max_tokens: 4096,

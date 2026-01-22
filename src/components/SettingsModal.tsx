@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Network, Bot, Save, RotateCcw, Plug, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { X, Network, Bot, Save, RotateCcw, Plug, CheckCircle, AlertCircle, Loader2, Settings2 } from 'lucide-react';
 import { DEFAULT_INTENT_MAPPING } from '../config/intentMapping';
 import { classifyIntent } from '../services/intentService';
 
@@ -8,7 +8,7 @@ interface SettingsModalProps {
     onClose: () => void;
 }
 
-type Tab = 'routing' | 'llm';
+type Tab = 'routing' | 'llm' | 'settings';
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
     const [activeTab, setActiveTab] = useState<Tab>('routing');
@@ -17,7 +17,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
     const [apiKey, setApiKey] = useState('');
     const [endpoint, setEndpoint] = useState('');
     const [showSuccess, setShowSuccess] = useState(false);
-    
+
+    // Context Settings State
+    const [contextEnabled, setContextEnabled] = useState(false);
+    const [historyEnabled, setHistoryEnabled] = useState(false);
+    const [uxEnabled, setUxEnabled] = useState(false);
+
+    useEffect(() => {
+        if (isOpen) {
+            // Load from localStorage when opened
+            setApiKey(localStorage.getItem('edge_uc_api_key') || '');
+            setEndpoint(localStorage.getItem('edge_uc_endpoint') || '');
+            setContextEnabled(localStorage.getItem('edge_uc_context_enabled') === 'true');
+            setHistoryEnabled(localStorage.getItem('edge_uc_history_enabled') === 'true');
+            setUxEnabled(localStorage.getItem('edge_uc_ux_enabled') === 'true');
+            setShowSuccess(false);
+            setTestStatus('idle');
+            setTestMessage(null);
+        }
+    }, [isOpen]);
+
+    const handleSaveSettings = () => {
+        localStorage.setItem('edge_uc_context_enabled', String(contextEnabled));
+        localStorage.setItem('edge_uc_history_enabled', String(historyEnabled));
+        localStorage.setItem('edge_uc_ux_enabled', String(uxEnabled));
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 1500);
+    };
     // Testing State
     const [testStatus, setTestStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
     const [testMessage, setTestMessage] = useState<string | null>(null);
@@ -123,15 +149,137 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                     >
                         <div className="flex items-center justify-center space-x-2">
                             <Bot className="w-4 h-4" />
-                            <span>LLM Configuration</span>
+                            <span>LLM Config</span>
+                        </div>
+                    </button>
+                    <button 
+                        onClick={() => setActiveTab('settings')}
+                        className={`flex-1 py-3 text-sm font-medium transition-colors border-b-2 ${
+                            activeTab === 'settings' 
+                            ? 'border-blue-500 text-blue-400 bg-slate-700/30' 
+                            : 'border-transparent text-gray-400 hover:text-white hover:bg-slate-700/20'
+                        }`}
+                    >
+                        <div className="flex items-center justify-center space-x-2">
+                            <Settings2 className="w-4 h-4" />
+                            <span>Settings</span>
                         </div>
                     </button>
                 </div>
                 
                 {/* Content */}
                 <div className="flex-1 overflow-y-auto p-6">
+                    {activeTab === 'settings' && (
+                        <div className="space-y-6 animate-fadeIn">
+                             <div className="bg-slate-700/30 p-4 rounded-lg border border-slate-600">
+                                <h3 className="text-sm font-medium text-white mb-2">Contextual Routing</h3>
+                                <p className="text-gray-400 text-xs mb-4">
+                                    When enabled, the system will look at your active browser tab (URL and Title) to better understand your intent.
+                                    <br/><br/>
+                                    <em>Example: Asking "summarize" while reading a PDF will route to Copilot, but "summarize" on an empty tab might search regarding summarization tools.</em>
+                                </p>
+                                
+                                <div className="flex items-center space-x-3">
+                                    <button 
+                                        onClick={() => setContextEnabled(!contextEnabled)}
+                                        className={`w-12 h-6 rounded-full transition-colors relative ${
+                                            contextEnabled ? 'bg-blue-600' : 'bg-slate-600'
+                                        }`}
+                                    >
+                                        <div className={`absolute top-1 left-1 bg-white w-4 h-4 rounded-full transition-transform ${
+                                            contextEnabled ? 'translate-x-6' : 'translate-x-0'
+                                        }`} />
+                                    </button>
+                                    <span className="text-sm font-medium text-gray-200">
+                                        {contextEnabled ? 'Enabled' : 'Disabled'}
+                                    </span>
+                                </div>
+                             </div>
+
+                             <div className="bg-slate-700/30 p-4 rounded-lg border border-slate-600">
+                                <h3 className="text-sm font-medium text-white mb-2">Browsing History Preferences</h3>
+                                <p className="text-gray-400 text-xs mb-4">
+                                    When enabled, we analyze your last 30 days of browsing history to understand if you prefer Search Engines (Bing/Google) or AI Tools (Copilot/ChatGPT). 
+                                    <br/><br/>
+                                    <em>This "User Preference Signal" is used to resolve ambiguous queries where the intent isn't clear.</em>
+                                </p>
+                                
+                                <div className="flex items-center space-x-3">
+                                    <button 
+                                        onClick={() => setHistoryEnabled(!historyEnabled)}
+                                        className={`w-12 h-6 rounded-full transition-colors relative ${
+                                            historyEnabled ? 'bg-blue-600' : 'bg-slate-600'
+                                        }`}
+                                    >
+                                        <div className={`absolute top-1 left-1 bg-white w-4 h-4 rounded-full transition-transform ${
+                                            historyEnabled ? 'translate-x-6' : 'translate-x-0'
+                                        }`} />
+                                    </button>
+                                    <span className="text-sm font-medium text-gray-200">
+                                        {historyEnabled ? 'Enabled' : 'Disabled'}
+                                    </span>
+                                </div>
+                             </div>
+
+                             <div className="flex justify-end pt-4">
+                                 <button 
+                                    onClick={handleSaveSettings}
+                                    className={`flex items-center space-x-2 px-6 py-2 rounded-lg font-medium transition-all ${
+                                        showSuccess 
+                                        ? 'bg-green-600 text-white' 
+                                        : 'bg-blue-600 hover:bg-blue-500 text-white'
+                                    }`}
+                                >
+                                    {showSuccess ? (
+                                        <span>Saved!</span>
+                                    ) : (
+                                        <>
+                                            <Save className="w-4 h-4" />
+                                            <span>Save Changes</span>
+                                        </>
+                                    )}
+                                </button>
+                             </div>
+                        </div>
+                    )}
+                    
                     {activeTab === 'routing' && (
                         <div className="space-y-4 animate-fadeIn">
+                            {/* UX Toggle Section */}
+                            <div className="bg-slate-700/50 p-4 rounded-xl border border-slate-600 space-y-4 mb-4">
+                                <h3 className="text-white font-medium flex items-center">
+                                    <Settings2 className="w-4 h-4 mr-2" />
+                                    Experience Settings
+                                </h3>
+                                
+                                <div className="space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <span className="text-gray-200 text-sm block">User-Facing UX Tag</span>
+                                            <span className="text-gray-400 text-xs block">Show interactive tag instead of debug pills</span>
+                                        </div>
+                                        <button 
+                                            onClick={() => setUxEnabled(!uxEnabled)}
+                                            className={`w-12 h-6 rounded-full transition-colors relative ${
+                                                uxEnabled ? 'bg-blue-600' : 'bg-slate-600'
+                                            }`}
+                                        >
+                                            <div className={`w-4 h-4 rounded-full bg-white absolute top-1 transition-transform ${
+                                                uxEnabled ? 'left-7' : 'left-1'
+                                            }`} />
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="pt-2 border-t border-slate-600/50 flex justify-end">
+                                    <button 
+                                        onClick={handleSaveSettings}
+                                        className="text-xs text-blue-300 hover:text-blue-200"
+                                    >
+                                        Save UX Preference
+                                    </button>
+                                </div>
+                            </div>
+
                             <p className="text-gray-400 text-sm mb-4">
                                 This mapping determines whether a user query is routed to the Search engine or the Copilot chat agent based on the detected intent.
                             </p>

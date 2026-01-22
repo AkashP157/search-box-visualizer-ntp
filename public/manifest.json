@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Edge UC Copilot",
+  "version": "1.0.0",
+  "description": "Prototype New Tab Page with Contextual Intent Routing",
+  "permissions": [
+    "history",
+    "tabs",
+    "topSites"
+  ],
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "action": {
+    "default_icon": "vite.svg"
+  },
+  "icons": {
+    "16": "vite.svg",
+    "48": "vite.svg",
+    "128": "vite.svg"
+  }
+}
